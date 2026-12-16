@@ -168,12 +168,13 @@ impl LinkedObject {
     pub(crate) fn add_input_object(
         &mut self,
         input_object: &RelocatableObject,
-    ) -> Result<(), LinkedObjectError> {
+    ) -> Result<usize, LinkedObjectError> {
         let section_table = self
             .section_table
             .as_mut()
             .ok_or(LinkedObjectError::AddAfterMerge)?;
 
+        let mut n_undef_symbols = 0;
         for section in input_object.sections.iter() {
             section_table.insert(section.clone())
         }
@@ -190,14 +191,18 @@ impl LinkedObject {
             self.symbol_table.insert(copied.name(), copied.clone());
             if copied.is_undefined() {
                 self.undefined_symbols.insert(copied.name());
+                n_undef_symbols += 1;
             }
         }
 
-        Ok(())
+        Ok(n_undef_symbols)
     }
 
     /// Load library objects that are useful, i.e. if it defines any of our undefined symobls
-    pub(crate) fn use_library(&mut self, library: &mut Library) -> Result<(), LinkedObjectError> {
+    pub(crate) fn use_library(
+        &mut self,
+        library: &mut Library,
+    ) -> Result<usize, LinkedObjectError> {
         let found_symbols: Vec<_> = self
             .undefined_symbols
             .extract_if(|sym| library.symbol_index.contains_key(sym))
@@ -224,11 +229,13 @@ impl LinkedObject {
             .flatten()
             .collect();
 
+        let mut n_new_symbols = 0;
+
         for offset in object_offsets.into_iter() {
-            self.add_input_object(&*library.get_object_at(offset)?)?;
+            n_new_symbols += self.add_input_object(&*library.get_object_at(offset)?)?;
         }
 
-        Ok(())
+        Ok(n_new_symbols)
     }
 
     /// Scans sections and assign aligned addresses

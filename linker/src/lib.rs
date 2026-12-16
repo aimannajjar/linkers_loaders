@@ -70,28 +70,41 @@ impl Linker {
 
         // --------------------
         // Read in libraries
-        for library_path in self.library_paths {
-            let mut library = Library::open(&library_path)
-                .context(format!(
-                    "failed to open library file: {}",
+        loop {
+            if output_object.undefined_symbols.len() == 0 {
+                // we don't actually need to use any library
+                break;
+            }
+
+            let mut n_new_symbols = 0;
+            for library_path in &self.library_paths {
+                let mut library = Library::open(&library_path)
+                    .context(format!(
+                        "failed to open library file: {}",
+                        library_path.to_string_lossy()
+                    ))?
+                    .parse()
+                    .context(format!(
+                        "failed to parse library file: {}",
+                        library_path.to_string_lossy()
+                    ))?;
+
+                println!(
+                    "-------- LIBRARY {} --------- ",
                     library_path.to_string_lossy()
-                ))?
-                .parse()
-                .context(format!(
-                    "failed to parse library file: {}",
-                    library_path.to_string_lossy()
-                ))?;
+                );
 
-            println!(
-                "-------- LIBRARY {} --------- ",
-                library_path.to_string_lossy()
-            );
+                println!("{}", library);
 
-            println!("{}", library);
+                // --------------------
+                // Search library for unresolved symbols and load them
+                n_new_symbols += output_object.use_library(&mut library)?;
+            }
 
-            // --------------------
-            // Search library for unresolved symbols and load them
-            output_object.use_library(&mut library)?;
+            if n_new_symbols == 0 {
+                // this pass didn't inroduce new symbols
+                break;
+            }
         }
 
         // --------------------
