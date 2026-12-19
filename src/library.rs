@@ -13,8 +13,12 @@ use crate::{
 };
 
 /// Represents a Library whose header has been parsed but not necessarily
-/// all member objects and symbols. To read those call respective methods on those struct.
-/// To obtain instance of Library, call [Library::open()] which returns [OpenLibraryFile],
+/// all member objects and symbols.
+///
+/// To read those call respective [Library::get_object_at()] and specify the offset.
+/// This API will maintain an internal cache if members are retrieved (e.g. in subsequent resolution passes)
+///
+/// To obtain an instance of Library, call [Library::open()] which returns [OpenLibraryFile],
 /// you can then call [OpenLibraryFile::parse()] to obtain a [Library] instance.
 pub struct Library {
     pub(crate) symbol_index: IndexMap<String, Vec<usize>>,

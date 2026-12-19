@@ -14,8 +14,9 @@ use crate::utils::align_up;
 // symbols are aligned based on symbol table entries
 const PAGE_SIZE: usize = 1 << 12;
 
-/// Linker holds linking configuration and implements linking interface
-/// Create empty using [Linker::new()], add input objects via [Linker::add_object()]
+/// Linker struct holds linking configuration and implements the linking interface
+///
+/// Create an empty Linker using [Linker::new()], add input objects via [Linker::add_object()]
 /// and libraries via [Linker::add_library()]. You can then call [Linker::link()]
 /// to created a linked object
 #[non_exhaustive]
